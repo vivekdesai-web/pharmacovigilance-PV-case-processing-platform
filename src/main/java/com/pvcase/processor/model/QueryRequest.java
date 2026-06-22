@@ -1,8 +1,15 @@
 package com.pvcase.processor.model;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class QueryRequest {
+    @NotBlank(message = "caseId cannot be blank")
     private String caseId;
+    
+    @NotBlank(message = "fieldPath cannot be blank")
     private String fieldPath;
+    
+    @NotBlank(message = "question cannot be blank")
     private String question;
 
     public String getCaseId() { return caseId; }

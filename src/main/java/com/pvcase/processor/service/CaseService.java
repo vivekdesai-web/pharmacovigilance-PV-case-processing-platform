@@ -61,39 +61,21 @@ public class CaseService {
 
         Map<String, MergedSection> mergedSections = new HashMap<>();
 
-        Map<String, Section> currentSections = currentCase.getSections() != null ? currentCase.getSections() : new HashMap<>();
-        Map<String, Section> followUpSections = followUp.getSections() != null ? followUp.getSections() : new HashMap<>();
+        Map<String, Section> currentSections = currentCase.getSections() != null ? currentCase.getSections() : Collections.emptyMap();
+        Map<String, Section> followUpSections = followUp.getSections() != null ? followUp.getSections() : Collections.emptyMap();
 
-        Set<String> allSections = new HashSet<>();
-        allSections.addAll(currentSections.keySet());
-        allSections.addAll(followUpSections.keySet());
+        for (Map.Entry<String, Section> currentEntry : currentSections.entrySet()) {
+            String sectionName = currentEntry.getKey();
+            Section currentSection = currentEntry.getValue();
+            Section followUpSection = followUpSections.get(sectionName);
+            mergedSections.put(sectionName, mergeSectionFields(currentSection, followUpSection));
+        }
 
-        for (String section : allSections) {
-            Section currentSection = currentSections.get(section);
-            Section followUpSection = followUpSections.get(section);
-
-            Map<String, FieldData> currentFields = currentSection != null ? currentSection.getFields() : new HashMap<>();
-            Map<String, FieldData> followUpFields = followUpSection != null ? followUpSection.getFields() : new HashMap<>();
-
-            MergedSection mergedSection = new MergedSection();
-            Set<String> allFields = new HashSet<>();
-            allFields.addAll(currentFields.keySet());
-            allFields.addAll(followUpFields.keySet());
-
-            for (String field : allFields) {
-                FieldData currentFd = currentFields.get(field);
-                FieldData followUpFd = followUpFields.get(field);
-
-                FieldMergeStatus mergeStatus = FieldMergeStatus.determine(currentFd, followUpFd);
-                MergedFieldData mfd = mergeStatus.merge(currentFd, followUpFd);
-                
-                if (mfd.getConfidence() != null && mfd.getConfidence() < AppConstants.CONFIDENCE_THRESHOLD) {
-                    mfd.setRequiresReview(true);
-                }
-
-                mergedSection.addField(field, mfd);
+        for (Map.Entry<String, Section> followUpEntry : followUpSections.entrySet()) {
+            String sectionName = followUpEntry.getKey();
+            if (!currentSections.containsKey(sectionName)) {
+                mergedSections.put(sectionName, mergeSectionFields(null, followUpEntry.getValue()));
             }
-            mergedSections.put(section, mergedSection);
         }
 
         merged.setSections(mergedSections);
@@ -125,5 +107,39 @@ public class CaseService {
         caseStore.put(caseId, newCurrentCase);
 
         return merged;
+    }
+
+    private MergedSection mergeSectionFields(Section currentSection, Section followUpSection) {
+        Map<String, FieldData> currentFields = currentSection != null ? currentSection.getFields() : Collections.emptyMap();
+        Map<String, FieldData> followUpFields = followUpSection != null ? followUpSection.getFields() : Collections.emptyMap();
+
+        MergedSection mergedSection = new MergedSection();
+
+        for (Map.Entry<String, FieldData> currentEntry : currentFields.entrySet()) {
+            String fieldName = currentEntry.getKey();
+            FieldData currentFd = currentEntry.getValue();
+            FieldData followUpFd = followUpFields.get(fieldName);
+            mergeAndAddField(mergedSection, fieldName, currentFd, followUpFd);
+        }
+
+        for (Map.Entry<String, FieldData> followUpEntry : followUpFields.entrySet()) {
+            String fieldName = followUpEntry.getKey();
+            if (!currentFields.containsKey(fieldName)) {
+                mergeAndAddField(mergedSection, fieldName, null, followUpEntry.getValue());
+            }
+        }
+
+        return mergedSection;
+    }
+
+    private void mergeAndAddField(MergedSection mergedSection, String fieldName, FieldData currentFd, FieldData followUpFd) {
+        FieldMergeStatus mergeStatus = FieldMergeStatus.determine(currentFd, followUpFd);
+        MergedFieldData mfd = mergeStatus.merge(currentFd, followUpFd);
+
+        if (mfd.getConfidence() != null && mfd.getConfidence() < AppConstants.CONFIDENCE_THRESHOLD) {
+            mfd.setRequiresReview(true);
+        }
+
+        mergedSection.addField(fieldName, mfd);
     }
 }

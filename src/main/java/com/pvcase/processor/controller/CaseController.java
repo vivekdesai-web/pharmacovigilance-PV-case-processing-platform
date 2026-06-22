@@ -20,6 +20,9 @@ public class CaseController {
 
     @GetMapping("/{caseId}")
     public ResponseEntity<CaseData> getCase(@PathVariable String caseId) {
+        if (caseId == null || caseId.trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
         CaseData caseData = caseService.getCase(caseId);
         if (caseData == null) {
             throw new ResourceNotFoundException("Case not found: " + caseId);

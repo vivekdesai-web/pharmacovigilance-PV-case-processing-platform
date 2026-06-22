@@ -7,6 +7,7 @@ import com.pvcase.processor.service.CaseService;
 import com.pvcase.processor.service.QueryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -23,10 +24,7 @@ public class QueryController {
     }
 
     @PostMapping
-    public ResponseEntity<QueryData> createQuery(@RequestBody QueryRequest req) {
-        if (req.getCaseId() == null || req.getFieldPath() == null || req.getQuestion() == null) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<QueryData> createQuery(@Valid @RequestBody QueryRequest req) {
         if (caseService.getCase(req.getCaseId()) == null) {
             throw new ResourceNotFoundException("Case not found: " + req.getCaseId());
         }
@@ -36,6 +34,9 @@ public class QueryController {
 
     @GetMapping
     public ResponseEntity<List<QueryData>> getQueries(@RequestParam("caseId") String caseId) {
+        if (caseId == null || caseId.trim().isEmpty()) {
+            return ResponseEntity.badRequest().build();
+        }
         if (caseService.getCase(caseId) == null) {
             throw new ResourceNotFoundException("Case not found: " + caseId);
         }
