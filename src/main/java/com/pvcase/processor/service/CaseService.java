@@ -46,11 +46,23 @@ public class CaseService {
     }
 
     public MergedCaseData mergeFollowUp(String caseId, CaseData followUp) {
-        CaseData currentCase = caseStore.get(caseId);
-        if (currentCase == null) {
-            throw new ResourceNotFoundException("Case not found: " + caseId);
-        }
+        MergedCaseData[] resultHolder = new MergedCaseData[1];
 
+        caseStore.compute(caseId, (key, currentCase) -> {
+            if (currentCase == null) {
+                throw new ResourceNotFoundException("Case not found: " + caseId);
+            }
+
+            MergedCaseData merged = buildMergedCase(caseId, currentCase, followUp);
+            resultHolder[0] = merged;
+            
+            return generateUpdatedCase(merged);
+        });
+
+        return resultHolder[0];
+    }
+
+    private MergedCaseData buildMergedCase(String caseId, CaseData currentCase, CaseData followUp) {
         MergedCaseData merged = new MergedCaseData();
         merged.setCaseId(caseId);
         merged.setVersion(currentCase.getVersion() + 1);
@@ -59,16 +71,19 @@ public class CaseService {
         merged.setSourceDocument(followUp.getSourceDocument());
         merged.setMissingFields(followUp.getMissingFields());
 
-        Map<String, MergedSection> mergedSections = new HashMap<>();
-
         Map<String, Section> currentSections = currentCase.getSections() != null ? currentCase.getSections() : Collections.emptyMap();
         Map<String, Section> followUpSections = followUp.getSections() != null ? followUp.getSections() : Collections.emptyMap();
 
+        merged.setSections(mergeAllSections(currentSections, followUpSections));
+        return merged;
+    }
+
+    private Map<String, MergedSection> mergeAllSections(Map<String, Section> currentSections, Map<String, Section> followUpSections) {
+        Map<String, MergedSection> mergedSections = new HashMap<>();
+
         for (Map.Entry<String, Section> currentEntry : currentSections.entrySet()) {
             String sectionName = currentEntry.getKey();
-            Section currentSection = currentEntry.getValue();
-            Section followUpSection = followUpSections.get(sectionName);
-            mergedSections.put(sectionName, mergeSectionFields(currentSection, followUpSection));
+            mergedSections.put(sectionName, mergeSectionFields(currentEntry.getValue(), followUpSections.get(sectionName)));
         }
 
         for (Map.Entry<String, Section> followUpEntry : followUpSections.entrySet()) {
@@ -77,36 +92,29 @@ public class CaseService {
                 mergedSections.put(sectionName, mergeSectionFields(null, followUpEntry.getValue()));
             }
         }
+        return mergedSections;
+    }
 
-        merged.setSections(mergedSections);
-
-        // Update current case to the new state
-        CaseData newCurrentCase = new CaseData();
-        newCurrentCase.setCaseId(merged.getCaseId());
-        newCurrentCase.setVersion(merged.getVersion());
-        newCurrentCase.setCaseClassification(merged.getCaseClassification());
-        newCurrentCase.setExtractedAt(merged.getExtractedAt());
-        newCurrentCase.setSourceDocument(merged.getSourceDocument());
-        newCurrentCase.setMissingFields(merged.getMissingFields());
-
+    private CaseData generateUpdatedCase(MergedCaseData merged) {
         Map<String, Section> newCurrentSections = new HashMap<>();
-        for (Map.Entry<String, MergedSection> secEntry : mergedSections.entrySet()) {
+        for (Map.Entry<String, MergedSection> secEntry : merged.getSections().entrySet()) {
             Section newSec = new Section();
             for (Map.Entry<String, MergedFieldData> fEntry : secEntry.getValue().getFields().entrySet()) {
                 MergedFieldData m = fEntry.getValue();
-                FieldData f = new FieldData();
-                f.setValue(m.getValue());
-                f.setConfidence(m.getConfidence());
-                f.setSource(m.getSource());
-                newSec.addField(fEntry.getKey(), f);
+                newSec.addField(fEntry.getKey(), new FieldData(m.getValue(), m.getConfidence(), m.getSource()));
             }
             newCurrentSections.put(secEntry.getKey(), newSec);
         }
-        newCurrentCase.setSections(newCurrentSections);
 
-        caseStore.put(caseId, newCurrentCase);
-
-        return merged;
+        return new CaseData(
+                merged.getCaseId(),
+                merged.getVersion(),
+                merged.getCaseClassification(),
+                merged.getExtractedAt(),
+                merged.getSourceDocument(),
+                newCurrentSections,
+                merged.getMissingFields()
+        );
     }
 
     private MergedSection mergeSectionFields(Section currentSection, Section followUpSection) {

@@ -24,6 +24,18 @@ public class CaseData {
     @JsonProperty("missing_fields")
     private List<String> missingFields;
 
+    public CaseData() {}
+
+    public CaseData(String caseId, Integer version, String caseClassification, String extractedAt, String sourceDocument, Map<String, Section> sections, List<String> missingFields) {
+        this.caseId = caseId;
+        this.version = version;
+        this.caseClassification = caseClassification;
+        this.extractedAt = extractedAt;
+        this.sourceDocument = sourceDocument;
+        this.sections = sections;
+        this.missingFields = missingFields;
+    }
+
     public String getCaseId() { return caseId; }
     public void setCaseId(String caseId) { this.caseId = caseId; }
 

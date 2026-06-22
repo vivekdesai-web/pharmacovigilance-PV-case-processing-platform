@@ -5,6 +5,14 @@ public class FieldData {
     private Double confidence;
     private String source;
 
+    public FieldData() {}
+
+    public FieldData(Object value, Double confidence, String source) {
+        this.value = value;
+        this.confidence = confidence;
+        this.source = source;
+    }
+
     public Object getValue() { return value; }
     public void setValue(Object value) { this.value = value; }
 
