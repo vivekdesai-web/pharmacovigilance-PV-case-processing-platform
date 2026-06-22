@@ -26,9 +26,10 @@ USER spring:spring
 
 COPY --from=build /workspace/build/libs/*-SNAPSHOT.jar app.jar
 
-EXPOSE 8080
+ENV SERVER_PORT=8080
+EXPOSE ${SERVER_PORT}
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD curl -f http://localhost:8080/health || exit 1
+  CMD curl -f http://127.0.0.1:${SERVER_PORT}/health || exit 1
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

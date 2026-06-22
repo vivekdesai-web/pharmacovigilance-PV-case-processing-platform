@@ -5,9 +5,9 @@ services:
     build: .
     image: case-processor:latest
     ports:
-      - "8080:8080"
+      - "${SERVER_PORT:-8080}:${SERVER_PORT:-8080}"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:${SERVER_PORT:-8080}/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
