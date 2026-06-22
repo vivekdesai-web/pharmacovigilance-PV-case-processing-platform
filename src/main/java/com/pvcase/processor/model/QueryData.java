@@ -5,7 +5,7 @@ public class QueryData {
     private String caseId;
     private String fieldPath;
     private String question;
-    private String status;
+    private QueryStatus status;
     private String createdAt;
 
     public String getId() { return id; }
@@ -20,8 +20,8 @@ public class QueryData {
     public String getQuestion() { return question; }
     public void setQuestion(String question) { this.question = question; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public QueryStatus getStatus() { return status; }
+    public void setStatus(QueryStatus status) { this.status = status; }
 
     public String getCreatedAt() { return createdAt; }
     public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }

@@ -14,6 +14,9 @@ public class MergedFieldData {
     @JsonProperty("previous_value")
     private Object previousValue;
 
+    @JsonProperty("requires_review")
+    private Boolean requiresReview;
+
     public Object getValue() { return value; }
     public void setValue(Object value) { this.value = value; }
 
@@ -28,4 +31,7 @@ public class MergedFieldData {
 
     public Object getPreviousValue() { return previousValue; }
     public void setPreviousValue(Object previousValue) { this.previousValue = previousValue; }
+
+    public Boolean getRequiresReview() { return requiresReview; }
+    public void setRequiresReview(Boolean requiresReview) { this.requiresReview = requiresReview; }
 }

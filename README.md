@@ -76,7 +76,7 @@ curl -X GET "http://localhost:8080/queries?caseId=PV-2026-0451"
 
 ## Operations
 
-This section is for the on-call engineer at 2am. Here is how you run, monitor, back up, and troubleshoot the service.
+Here is how you run, monitor, back up, and troubleshoot the service.
 
 ### Quick Start
 Use the `Makefile` as the entrypoint for common operations:

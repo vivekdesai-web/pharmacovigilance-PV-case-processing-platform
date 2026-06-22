@@ -8,6 +8,8 @@ import com.pvcase.processor.model.MergedCaseData;
 import com.pvcase.processor.model.MergedFieldData;
 import com.pvcase.processor.model.MergedSection;
 import com.pvcase.processor.model.Section;
+import com.pvcase.processor.model.FieldMergeStatus;
+import com.pvcase.processor.constant.AppConstants;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 
@@ -82,32 +84,13 @@ public class CaseService {
                 FieldData currentFd = currentFields.get(field);
                 FieldData followUpFd = followUpFields.get(field);
 
-                MergedFieldData mfd = new MergedFieldData();
-                if (currentFd != null && followUpFd != null) {
-                    if (Objects.equals(currentFd.getValue(), followUpFd.getValue())) {
-                        mfd.setStatus("unchanged");
-                        mfd.setValue(followUpFd.getValue());
-                        mfd.setConfidence(followUpFd.getConfidence());
-                        mfd.setSource(followUpFd.getSource());
-                    } else {
-                        mfd.setStatus("overridden");
-                        mfd.setValue(followUpFd.getValue());
-                        mfd.setConfidence(followUpFd.getConfidence());
-                        mfd.setSource(followUpFd.getSource());
-                        mfd.setPreviousValue(currentFd.getValue());
-                    }
-                } else if (currentFd == null && followUpFd != null) {
-                    mfd.setStatus("new");
-                    mfd.setValue(followUpFd.getValue());
-                    mfd.setConfidence(followUpFd.getConfidence());
-                    mfd.setSource(followUpFd.getSource());
-                } else if (currentFd != null && followUpFd == null) {
-                    // Reason documented: Retain field if it's in stored version but not in follow-up.
-                    mfd.setStatus("retained");
-                    mfd.setValue(currentFd.getValue());
-                    mfd.setConfidence(currentFd.getConfidence());
-                    mfd.setSource(currentFd.getSource());
+                FieldMergeStatus mergeStatus = FieldMergeStatus.determine(currentFd, followUpFd);
+                MergedFieldData mfd = mergeStatus.merge(currentFd, followUpFd);
+                
+                if (mfd.getConfidence() != null && mfd.getConfidence() < AppConstants.CONFIDENCE_THRESHOLD) {
+                    mfd.setRequiresReview(true);
                 }
+
                 mergedSection.addField(field, mfd);
             }
             mergedSections.put(section, mergedSection);

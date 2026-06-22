@@ -2,6 +2,7 @@ package com.pvcase.processor.service;
 
 import com.pvcase.processor.model.QueryData;
 import com.pvcase.processor.model.QueryRequest;
+import com.pvcase.processor.model.QueryStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -21,7 +22,7 @@ public class QueryService {
         q.setCaseId(req.getCaseId());
         q.setFieldPath(req.getFieldPath());
         q.setQuestion(req.getQuestion());
-        q.setStatus("OPEN");
+        q.setStatus(QueryStatus.OPEN);
         q.setCreatedAt(Instant.now().toString());
         queryStore.add(q);
         return q;

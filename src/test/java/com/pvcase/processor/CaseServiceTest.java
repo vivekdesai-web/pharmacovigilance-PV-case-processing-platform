@@ -104,4 +104,25 @@ class CaseServiceTest {
         assertEquals("retained", merged.getSections().get("patient").getField("initials").getStatus());
         assertEquals("M.K.", merged.getSections().get("patient").getField("initials").getValue());
     }
+
+    @Test
+    void testMergeFollowUp_RequiresReviewFlag() {
+        CaseData followUp = new CaseData();
+        Map<String, Section> sections = new HashMap<>();
+        Section patientSection = new Section();
+        
+        FieldData initials = new FieldData();
+        initials.setValue("M.K."); // Same value but low confidence
+        initials.setConfidence(0.80);
+        initials.setSource("p.2 §1");
+        patientSection.addField("initials", initials);
+        
+        sections.put("patient", patientSection);
+        followUp.setSections(sections);
+        
+        MergedCaseData merged = caseService.mergeFollowUp("PV-2026-0451", followUp);
+        
+        assertEquals("unchanged", merged.getSections().get("patient").getField("initials").getStatus());
+        assertTrue(merged.getSections().get("patient").getField("initials").getRequiresReview());
+    }
 }
